@@ -37,7 +37,7 @@ _TARGET_FIELDS = {
     "host", "category", "region", "url", "ping", "https", "reference",
     "quick", "ping_address", "overrides", "notes",
 }
-_PROFILE_FIELDS = ("rtt_ms", "loss_pct", "jitter_ms", "dns_ms", "connect_ratio", "tls_ratio", "ttfb_ms", "total_ms", "calibration")
+_PROFILE_FIELDS = ("rtt_ms", "loss_pct", "jitter_ms", "dns_ms", "connect_ratio", "tls_ratio", "server_wait_ms", "total_ms", "calibration")
 
 
 def _read_yaml(path: Path) -> dict[str, Any]:
@@ -143,7 +143,7 @@ def _validate_profile(profile: dict[str, Any], profile_path: Path) -> dict[str, 
         warning = _number(limits["warning"], f"{profile_path}.rtt_ms.{region}.warning")
         if warning < healthy:
             raise ConfigurationError(f"{profile_path}.rtt_ms.{region}.warning must be at least healthy")
-    for field in ("loss_pct", "jitter_ms", "dns_ms", "ttfb_ms", "total_ms"):
+    for field in ("loss_pct", "jitter_ms", "dns_ms", "server_wait_ms", "total_ms"):
         limits = profile[field]
         if not isinstance(limits, dict):
             raise ConfigurationError(f"{profile_path}.{field} must be a mapping")

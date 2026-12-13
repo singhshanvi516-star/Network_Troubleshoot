@@ -65,9 +65,9 @@ def _timings_healthy(target: dict[str, Any], profile: dict[str, Any]) -> tuple[b
     dns = metrics.get("dns_ms_median")
     if dns is None or dns > profile["dns_ms"]["healthy"]:
         reasons.append("DNS timing is not proven Healthy")
-    ttfb = metrics.get("ttfb_ms_median")
-    if ttfb is None or ttfb > profile["ttfb_ms"]["healthy"]:
-        reasons.append("time to first byte is not proven Healthy")
+    server_wait = metrics.get("server_wait_ms_median")
+    if server_wait is None or server_wait > profile["server_wait_ms"]["healthy"]:
+        reasons.append("server wait is not proven Healthy")
     region_limits = profile["rtt_ms"].get(target.get("region"), {})
     ping = metrics.get("ping_avg_ms_median")
     if target.get("ping_supported") and (ping is None or ping > region_limits.get("healthy", float("inf"))):

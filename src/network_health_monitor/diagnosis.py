@@ -17,8 +17,7 @@ def _metric_rating(value: float | None, limits: dict[str, Any]) -> str | None:
     if value is None:
         return None
     if value > float(limits["warning"]):
-        warning = float(limits["warning"])
-        return "Warning" if warning > 0 and value <= warning * 1.1 else "Bad"
+        return "Bad"
     if value > float(limits["healthy"]):
         return "Warning"
     return "Healthy"
@@ -89,7 +88,7 @@ def _rate_ip(config: LoadedConfiguration, target: dict[str, Any], ping: PingResu
             ("jitter", ping.jitter_ms, profile["jitter_ms"]),
         ):
             rating = _metric_rating(value, configured)
-            if rating and (name != "jitter" or profile.get("calibration") != "starter"):
+            if rating:
                 ratings.append((name, rating, value))
 
     lookup = web.get("time_namelookup_ms")
@@ -107,7 +106,7 @@ def _rate_ip(config: LoadedConfiguration, target: dict[str, Any], ping: PingResu
                     "server_wait_ms": server_wait_ms, "download_ms": download_ms,
                     "http_status": status, "remote_ip": web.get("remote_ip"),
                     "connect_ratio_status": "unavailable", "tls_ratio_status": "unavailable"})
-    for name, value, configured in (("ttfb_ms", starttransfer, profile["ttfb_ms"]),):
+    for name, value, configured in (("server_wait_ms", server_wait_ms, profile["server_wait_ms"]),):
         rating = _metric_rating(value, configured)
         if rating:
             ratings.append((name, rating, value))

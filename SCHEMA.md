@@ -44,10 +44,18 @@ does not perform network work.
   before its sample set finished. `rating_reason` lists the metrics that
   caused the rating.
 - `metrics`: median and worst values, plus counts for relevant samples.
-  `jitter_method` identifies the deterministic estimator used for jitter.
-  Starter profiles identify jitter as an informational clue, include `borderline`
-  annotations for values within 10% of a nonzero guide limit, use
-  `ttfb_ms_median` for latency rating, and keep `total_ms_median` informational.
+  Packet loss ratings use `loss_pct_aggregate`, `loss_packets_sent`, and
+  `loss_packets_received` across all supported routine pings; per-sample median
+  and worst loss remain available as diagnostic context. `jitter_method`
+  identifies the estimator: mean absolute consecutive RTT delta. For the
+  default wired Ethernet profile, jitter is rated; this estimator is comparable
+  in spirit, but not identical, to TRAI/ITU definitions. `server_wait_ms_median`
+  is rated using `server_wait_ms` guides. Full `ttfb_ms_median` and
+  `total_ms_median` are informational. Guides are screening thresholds, not
+  provider compliance results; 30 routine pings cannot verify a 0.1% loss
+  objective. Connect/TLS ratio limits are program-defined and have no external
+  standard. `borderline` notes values within 10% of nonzero limits for context;
+  this annotation does not change a rating.
   `other_family_check` stores the optional pinned HTTPS and 10-ping comparison;
   it is evidence only and cannot change the rating. TLS version is unavailable
   when curl JSON does not expose it.

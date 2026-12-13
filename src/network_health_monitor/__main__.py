@@ -44,7 +44,7 @@ def _rating_guide(metric: str, region: str, profile: dict[str, Any]) -> str | No
                "packet_loss": profile.get("loss_pct"),
                "jitter": profile.get("jitter_ms"),
                "dns": profile.get("dns_ms"),
-               "ttfb_ms": profile.get("ttfb_ms"),
+               "server_wait_ms": profile.get("server_wait_ms"),
                "connect_ratio": profile.get("connect_ratio"),
                "tls_ratio": profile.get("tls_ratio")}
     limits = mapping.get(metric)
@@ -62,8 +62,7 @@ def _target_summary(target: dict[str, Any], profile: dict[str, Any], *, complete
     if verdict:
         heading += f" — {verdict}"
     lines = [heading, f"  Distance class: {region} ({target.get('region_source', 'configured')})"]
-    if profile.get("calibration") == "starter":
-        lines.append("  Rating profile: starter guides (uncalibrated; latency-only Bad results are softened when service works and loss is zero)")
+    lines.append("  Rating profile: calibrated screening guide; thresholds are not provider compliance certification")
     samples = target.get("raw_samples", [])
     addresses = list(dict.fromkeys(
         sample.get("web", {}).get("remote_ip") or sample.get("ping", {}).get("target")
@@ -78,9 +77,11 @@ def _target_summary(target: dict[str, Any], profile: dict[str, Any], *, complete
         lines.append(f"  Ping RTT median: {_ms(metrics.get('ping_avg_ms_median'))} "
                      f"(guide Healthy ≤ {ping_profile.get('healthy', '?')}; "
                      f"Warning ≤ {ping_profile.get('warning', '?')}; Bad above Warning)")
-        lines.append(f"  Packet loss: median {_ms(metrics.get('loss_pct_median')).replace(' ms', '%')}; "
-                     f"jitter median {_ms(metrics.get('jitter_ms_median'))}" +
-                     (" (informational clue; not rated on starter profile)" if metrics.get("jitter_role") == "informational_clue" else ""))
+        loss_value = metrics.get("loss_pct_aggregate")
+        loss_text = "not measured" if loss_value is None else f"{loss_value:.1f}%"
+        lines.append(f"  Packet loss: aggregate {loss_text} across {metrics.get('loss_packets_received', 0)}/"
+                     f"{metrics.get('loss_packets_sent', 0)} packets; "
+                     f"jitter median {_ms(metrics.get('jitter_ms_median'))}")
     else:
         lines.append("  Ping: not measured")
 
@@ -105,7 +106,7 @@ def _target_summary(target: dict[str, Any], profile: dict[str, Any], *, complete
                   f"TLS {_ms(metrics.get('tls_ms_median'))}" if metrics.get("tls_ms_median") is not None else None,
                   f"server wait {_ms(metrics.get('server_wait_ms_median'))}" if metrics.get("server_wait_ms_median") is not None else None,
                   f"transfer {_ms(metrics.get('download_ms_median'))}" if metrics.get("download_ms_median") is not None else None,
-                  f"time to first byte {_ms(metrics.get('ttfb_ms_median'))}" if metrics.get("ttfb_ms_median") is not None else None,
+                  f"time to first byte (info only) {_ms(metrics.get('ttfb_ms_median'))}" if metrics.get("ttfb_ms_median") is not None else None,
                   f"total (info only) {_ms(metrics.get('total_ms_median'))}" if metrics.get("total_ms_median") is not None else None]
         lines.append("  HTTPS timings: " + " | ".join(part for part in timing if part))
         for key, label in (("connect_ratio", "Connect ratio"), ("tls_ratio", "TLS ratio")):
@@ -136,7 +137,7 @@ def _target_summary(target: dict[str, Any], profile: dict[str, Any], *, complete
         for reason in reasons:
             metric = reason.get("metric", "measurement")
             friendly = {"ping_rtt": "Ping RTT", "packet_loss": "Packet loss", "jitter": "Ping jitter",
-                        "dns": "DNS", "ttfb_ms": "Time to first byte", "connect_ratio": "Connect ratio",
+                        "dns": "DNS", "server_wait_ms": "Server wait", "connect_ratio": "Connect ratio",
                         "tls_ratio": "TLS ratio", "curl": "HTTPS request", "http_status": "HTTP status"}.get(metric, metric)
             evidence = reason.get("evidence")
             if isinstance(evidence, (int, float)) and not isinstance(evidence, bool):

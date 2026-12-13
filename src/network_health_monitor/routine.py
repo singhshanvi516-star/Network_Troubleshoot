@@ -143,8 +143,6 @@ def _metric_rating(value: float | None, limits: dict[str, Any]) -> str | None:
         return None
     warning = float(limits["warning"])
     if value > warning:
-        if warning > 0 and value <= warning * 1.1:
-            return "Warning"
         return "Bad"
     if value > float(limits["healthy"]):
         return "Warning"
@@ -155,14 +153,14 @@ def _rating_trigger_text(target: dict[str, Any], reason: dict[str, Any],
                         profile: dict[str, Any]) -> str:
     metric = reason.get("metric")
     names = {"ping_rtt": "Ping RTT", "packet_loss": "Packet loss", "jitter": "Ping jitter",
-             "dns": "DNS", "ttfb_ms": "Time to first byte", "connect_ratio": "Connect ratio",
+             "dns": "DNS", "server_wait_ms": "Server wait", "connect_ratio": "Connect ratio",
              "tls_ratio": "TLS ratio", "curl": "HTTPS request", "http_status": "HTTP status"}
     label = names.get(metric, str(metric or "measurement"))
     value = reason.get("evidence")
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         limits = (profile.get("rtt_ms", {}).get(target.get("region")) if metric == "ping_rtt"
                   else profile.get({"packet_loss": "loss_pct", "jitter": "jitter_ms", "dns": "dns_ms",
-                                   "ttfb_ms": "ttfb_ms", "connect_ratio": "connect_ratio",
+                                   "server_wait_ms": "server_wait_ms", "connect_ratio": "connect_ratio",
                                    "tls_ratio": "tls_ratio"}.get(metric, "")))
         if limits:
             level = reason.get("rating")
@@ -374,6 +372,11 @@ def _rate_target(config: LoadedConfiguration, target: dict[str, Any], samples: l
     ping_supported = any(item["supported"] for item in ping_samples)
     ping_avgs = [item["avg_ms"] for item in ping_samples if item["supported"]]
     ping_losses = [item["loss_pct"] for item in ping_samples if item["loss_pct"] is not None]
+    sent = sum(int(item.get("sent") or 0) for item in ping_samples if item.get("supported"))
+    received = sum(int(item.get("received") or 0) for item in ping_samples if item.get("supported"))
+    aggregate_loss_pct = 100.0 * (sent - received) / sent if sent else None
+    if sent and received > sent:
+        aggregate_loss_pct = None
     ping_jitters = [item["jitter_ms"] for item in ping_samples if item["supported"]]
     avg_ms = _median(ping_avgs)
     loss_pct = _median(ping_losses)
@@ -382,11 +385,11 @@ def _rate_target(config: LoadedConfiguration, target: dict[str, Any], samples: l
         rating = _metric_rating(avg_ms, region_limits)
         if rating:
             ratings.append(("ping_rtt", rating, avg_ms))
-        rating = _metric_rating(loss_pct, profile["loss_pct"])
+        rating = _metric_rating(aggregate_loss_pct, profile["loss_pct"])
         if rating:
-            ratings.append(("packet_loss", rating, loss_pct))
+            ratings.append(("packet_loss", rating, aggregate_loss_pct))
         rating = _metric_rating(jitter_ms, profile["jitter_ms"])
-        if rating and profile.get("calibration") != "starter":
+        if rating:
             ratings.append(("jitter", rating, jitter_ms))
 
     web_samples = [sample["web"] for sample in samples if sample["web"].get("enabled", True)]
@@ -426,10 +429,11 @@ def _rate_target(config: LoadedConfiguration, target: dict[str, Any], samples: l
     ttfb_ms = _median(ttfb_ms_values)
     tls_versions = list(dict.fromkeys(item.get("tls_version") for item in web_samples
                                       if item.get("tls_version")))
-    if ttfb_ms is not None:
-        rating = _metric_rating(ttfb_ms, profile["ttfb_ms"])
+    server_wait_ms = _median(server_wait_ms_values)
+    if server_wait_ms is not None:
+        rating = _metric_rating(server_wait_ms, profile["server_wait_ms"])
         if rating:
-            ratings.append(("ttfb_ms", rating, ttfb_ms))
+            ratings.append(("server_wait_ms", rating, server_wait_ms))
     connect_ratios: list[float] = []
     tls_ratios: list[float] = []
     connect_ratio_statuses: list[str] = []
@@ -489,23 +493,15 @@ def _rate_target(config: LoadedConfiguration, target: dict[str, Any], samples: l
         if rating:
             ratings.append(("tls_ratio", rating, tls_ratio))
 
-    # Starter thresholds are screening guides. Isolated latency-only Bad results
-    # remain visible as Warning until the operator calibrates the profile.
-    if profile.get("calibration") == "starter":
-        hard_bad = any(rating == "Bad" and metric not in {"ping_rtt", "connect_ratio", "tls_ratio", "ttfb_ms"}
-                       for metric, rating, _ in ratings)
-        web_works = bool(web_samples) and not failures and not server_errors
-        no_loss = bool(ping_samples) and all(item.get("loss_pct") == 0 for item in ping_samples if item.get("supported"))
-        if not hard_bad and web_works and no_loss:
-            ratings = [(metric, "Warning" if rating == "Bad" else rating, evidence)
-                       for metric, rating, evidence in ratings]
+    # Older custom starter profiles remain loadable, but screening results use
+    # the configured Healthy/Warning boundaries without score softening.
 
     borderline: list[dict[str, Any]] = []
     threshold_map: dict[str, Any] = {"ping_rtt": region_limits, "packet_loss": profile["loss_pct"],
-        "jitter": profile["jitter_ms"], "dns": profile["dns_ms"], "ttfb_ms": profile["ttfb_ms"],
+        "jitter": profile["jitter_ms"], "dns": profile["dns_ms"], "server_wait_ms": profile["server_wait_ms"],
         "connect_ratio": connect_profile, "tls_ratio": tls_profile}
-    values = {"ping_rtt": avg_ms, "packet_loss": loss_pct, "jitter": jitter_ms,
-              "dns": _median(ours_times), "ttfb_ms": ttfb_ms,
+    values = {"ping_rtt": avg_ms, "packet_loss": aggregate_loss_pct, "jitter": jitter_ms,
+              "dns": _median(ours_times), "server_wait_ms": server_wait_ms,
               "connect_ratio": connect_ratio, "tls_ratio": tls_ratio}
     for metric, value in values.items():
         configured = threshold_map[metric]
@@ -530,10 +526,7 @@ def _rate_target(config: LoadedConfiguration, target: dict[str, Any], samples: l
         "reference": bool(target.get("reference", False)),
         "rating": overall,
         "rating_reason": reasons,
-        "rating_notes": (["starter latency guide: latency-only Bad triggers were shown as Warning because HTTPS worked and no packet loss was measured"]
-                         if profile.get("calibration") == "starter" and web_samples and not failures and not server_errors
-                         and ping_samples and all(item.get("loss_pct") == 0 for item in ping_samples if item.get("supported"))
-                         else []),
+        "rating_notes": [],
         "restricted": restricted,
         "unstable": bool(failures and len(failures) * 2 <= len(web_samples)),
         "ping_supported": ping_supported if target.get("ping", True) else False,
@@ -542,11 +535,15 @@ def _rate_target(config: LoadedConfiguration, target: dict[str, Any], samples: l
             "dns_ms_worst": _maximum(ours_times),
             "ping_avg_ms_median": avg_ms,
             "ping_avg_ms_worst": _maximum(ping_avgs),
+            "loss_pct_aggregate": aggregate_loss_pct,
+            "loss_packets_sent": sent,
+            "loss_packets_received": received,
+            "loss_samples": sum(1 for item in ping_samples if item.get("supported")),
             "loss_pct_median": loss_pct,
             "loss_pct_worst": _maximum(ping_losses),
             "jitter_ms_median": jitter_ms,
             "jitter_ms_worst": _maximum(ping_jitters),
-            "jitter_role": "informational_clue" if profile.get("calibration") == "starter" else "rated_metric",
+            "jitter_role": "rated_metric",
             "borderline": borderline,
             "jitter_method": "mean_absolute_consecutive_rtt_delta",
             "connect_ms_median": connect_ms,

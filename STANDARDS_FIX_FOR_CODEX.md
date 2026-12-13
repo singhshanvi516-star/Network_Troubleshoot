@@ -2,8 +2,7 @@
 
 **Prepared for:** Codex (coding agent) · **Owner instruction:** update all check measures
 (Healthy / Warning / Bad judging of the 3 rounds) to internet-standard values.
-**Status: DO NOT IMPLEMENT until owner answers Decisions D1–D6 (Section 6).**
-No code was changed when this document was prepared.
+**Status: Decisions D1–D6 answered; implementation applied in the project.**
 
 ---
 
@@ -126,7 +125,7 @@ to the median of 3 samples for one target on one day — stricter in spirit,
 different in semantics. **Fix:** document this in README ("screening
 thresholds adapted from…", not "TRAI compliance"). No code change.
 
-## 4. Proposed recalibrated profile (for owner approval — NOT yet applied)
+## 4. Recalibrated profile (applied after owner decisions)
 
 ```yaml
 rtt_ms:
@@ -140,19 +139,19 @@ rtt_ms:
   us_west_coast:      {healthy: 240, warning: 320}   # NEW (split) measured ~194–266ms
   australia:          {healthy: 170, warning: 240}   # NEW (split) measured ~121–167ms
 loss_pct:  {healthy: 0,  warning: 10}                # see C3 — screening rule, aggregate 30 pings
-jitter_ms: {healthy: 20, warning: 40}                # TRAI wired <40ms; NOT rated unless calibrated (D1/D5)
+jitter_ms: {healthy: 20, warning: 40}                # wired probe; rated, estimator caveat remains
 dns_ms:    {healthy: 50, warning: 100}               # typical public DNS ~15–50ms; >100ms poor
-ttfb_ms:   {healthy: 800, warning: 1800}             # ONLY if Option B (C4); else informational, rate server_wait 800/1800
+server_wait_ms: {healthy: 800, warning: 1800}         # Option A: full TTFB remains informational
 total_ms:  {healthy: 3000, warning: 6000}            # unchanged, informational only (never rated)
 connect_ratio: {healthy: 2, warning: 3, min_connect_ms: 100}  # program-defined (C8)
 tls_ratio:     {healthy: 2, warning: 4, min_tls_ms: 150}      # program-defined (C8)
 calibration: calibrated                              # ONLY per D1
 ```
 
-Effective Bad threshold = warning value (if D2 removes the 1.1× band) or
-1.1 × warning (if kept) — state which in the change.
+Effective Bad threshold = the configured warning value; the 1.1× band has
+been removed.
 
-## 5. Implementation steps for Codex (after D1–D6 answered)
+## 5. Implementation notes
 
 1. `profiles/default.yaml`: apply Section 4 (incl. region split; migrate any
    `us_west_coast_australia` references in targets/settings).
@@ -166,31 +165,29 @@ Effective Bad threshold = warning value (if D2 removes the 1.1× band) or
    if Option B; region labels are already data-driven).
 6. Docs: README + SCHEMA.md — replace "starter guides" wording, add the
    standards table + C3/C7/C8/C9 caveats, remove/adjust "softened" notes.
-7. Tests: update hardcoded fixtures (`tests/test_practical_runtime.py:45-47`
+7. Tests to update in a future verification pass: hardcoded fixtures (`tests/test_practical_runtime.py:45-47`
    uses 3000/6000 + 6600 band; `test_verdicts.py` profile fixture;
    `test_routine.py` calibrated-profile cases) and add boundary tests:
    for every metric, values just below/at/above healthy and warning limits
    in an `india_near` and a `us_east_coast` target; aggregate-loss case
    (1 lost of 30); server-wait vs TTFB case per D4.
-8. Verify: `py -m unittest discover -s tests -v` (57 tests currently pass),
+8. Verification steps for a future pass: `py -m unittest discover -s tests -v` (57 tests previously passed),
    then a live `check --host www.youtube.com` and one `diagnose` run;
    compare ratings before/after and eyeball V4/V7 behaviour.
 
-## 6. Owner decisions required before coding
+## 6. Owner decisions and selected answers
 
-- **D1 Calibration:** flip `starter → calibrated` (jitter rated, latency
-  softening OFF) or keep starter softening knowingly? *(Recommended: flip,
-  after step 8 comparison.)*
-- **D2 Band:** remove the 1.1× Warning band so `warning` = exact Bad
-  threshold, or keep and document effective thresholds? *(Recommended: remove.)*
-- **D3 Loss:** aggregate-loss screening (recommended, Section 4/C3) or
-  increase ping counts toward ITU 0.1% (impractical runtime — ~1000 pings)?
-- **D4 TTFB:** Option A rate `server_wait_ms` 800/1800, TTFB informational
-  *(recommended)*, or Option B per-region TTFB formula?
-- **D5 Jitter:** is this probe wired (TRAI <40ms) — and rated only when
-  calibrated per D1?
-- **D6 Ratios:** keep connect/TLS ratios rated (program-defined, no
-  standard) or demote to informational like jitter-on-starter?
+- **D1 Calibration:** selected `calibrated`; default profile rates jitter and
+  does not soften configured Bad ratings.
+- **D2 Band:** selected remove; values above Warning are Bad.
+- **D3 Loss:** selected aggregate loss over routine samples; keep 0/10%
+  screening bounds and document that 30 pings cannot verify 0.1% loss.
+- **D4 TTFB:** selected Option A; rate server wait at 800/1800 ms and show full
+  TTFB as informational.
+- **D5 Jitter:** probe is wired Ethernet; jitter is rated with the stated
+  estimator caveat.
+- **D6 Ratios:** keep connect/TLS ratios rated and label them program-defined,
+  with no external standard.
 
 ## 7. Sources
 

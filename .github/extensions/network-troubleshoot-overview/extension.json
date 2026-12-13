@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "initialization": "module",
+  "canvases": [
+    {
+      "id": "network-troubleshoot-overview",
+      "displayName": "Network Troubleshooter Overview",
+      "description": "Visual guide to the project's goal, working flow, evidence stages, and result format.",
+      "actions": [
+        {
+          "name": "show_section",
+          "description": "Select the goal, workflow, or result section.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "section": {
+                "type": "string",
+                "enum": ["overview", "workflow", "evidence", "result"]
+              }
+            },
+            "required": ["section"]
+          }
+        },
+        {
+          "name": "reset_view",
+          "description": "Reset the canvas to the overview section."
+        }
+      ]
+    }
+  ]
+}

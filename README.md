@@ -1,74 +1,248 @@
 # Network Health Monitor
 
-Manual ISP probe tool for routine service checks, diagnosis of Bad targets,
-fixed-rule verdicts, and comparison of two saved run files. The program has no
-scheduler, database, history store, email alerts, or HTML report.
+This is a small tool that checks whether your internet connection can reach
+common websites and services. It measures how long responses take, whether
+some checks fail, and whether a problem seems to affect one website or many.
+It can also save a report that you can share with another person.
 
-## Prepare a probe checkout
+You do not need to know networking to run the normal checks. The steps below
+are for a Windows PC.
 
-Requirements: Python 3.11+, curl 7.70+, `ping`, and `tracert` on Windows or
-`traceroute` on Linux. The application dependencies are listed in
-`requirements.txt`.
+## The project at a glance
 
-On Windows PowerShell:
+Think of the program as a tester standing beside your computer. It asks a few
+questions of selected websites, collects the replies, then saves the evidence
+so you or a support person can review it.
 
-```powershell
-python -m pip install -r requirements.txt
-Copy-Item settings.example.yaml settings.yaml
+```text
+  Your PC       Home/office router       Internet route        Website
+     |                  |                      |                   |
+     |--- small checks ->|--------------------->|------------------>|  Is it reachable?
+     |<-- replies -------|<---------------------|<------------------|  How long did it take?
+     |
+     +--> program compares the measurements with its guide values
+          and saves a dated JSON results file
 ```
 
-Edit `settings.yaml` and set `operator_name` and `probe_name` for your probe. Keep network
-ownership ranges unset until the operator supplies them. Review
-`targets/starter.yaml`; global service regions are marked as assumptions in
-its notes. Update target domains and regions for the actual probe before
-using the measurements to make operational decisions.
+The checks help answer **where should I look next?** They provide clues about
+your connection and the website; they do not automatically repair a problem.
 
-Run from the project directory:
+## What you need
+
+- A Windows 10 or Windows 11 PC connected to the network you want to check.
+- Python 3.11 or newer installed. During installation, select **Add Python to
+  PATH** if the installer offers that option.
+- An internet connection while installing the small Python packages and while
+  running a check.
+- The complete project folder copied to your PC. Keep the folders and files
+  together; do not move `Run Monitor.bat` by itself.
+
+The program uses Windows `ping` and `tracert` tools and the `curl` program.
+Recent Windows versions normally include them.
+
+## First-time setup
+
+1. Open the project folder in File Explorer.
+2. Find the address bar at the top of the window, type `powershell`, and press
+   Enter. This opens PowerShell in the project folder.
+3. Copy and run these commands one at a time:
+
+   ```powershell
+   python --version
+   python -m pip install -r requirements.txt
+   Copy-Item settings.example.yaml settings.yaml
+   ```
+
+   The first command should show Python 3.11 or newer. If Windows says Python
+   cannot be found, install Python and reopen PowerShell.
+
+4. Open `settings.yaml` in Notepad. Change `probe_name` to a short name for
+   this PC, such as `Office-Laptop`. You can also change `operator_name`.
+   Save the file. Leave the other settings as they are unless your network
+   administrator has asked you to change them.
+5. Close PowerShell. Double-click **Run Monitor.bat** whenever you want to
+   start the program.
+
+Setup only needs to be done once on each PC. The batch file does not install
+anything; it starts the program using the settings you saved.
+
+```text
+ONE-TIME SETUP
+Install Python --> install project packages --> name this PC in settings.yaml
+                                                        |
+                                                        v
+EVERY CHECK                                  Double-click Run Monitor.bat
+```
+
+Python runs the project. The packages are helper parts it needs. The settings
+file gives the report a probe name and tells the program which websites to
+check.
+
+## Run a check
+
+Double-click **Run Monitor.bat** and choose an option by typing its number:
+
+| Menu choice | What it does |
+| --- | --- |
+| 1 — Quick daily check | Checks the usual set of websites and services. This is the best choice for a regular check. |
+| 2 — Check all configured targets | Checks every website listed in the target list. |
+| 3 — Quick check one website | Checks one website you enter. Example: `www.youtube.com`. |
+| 4 — Deep diagnosis | Runs a more detailed investigation of one website. It may take longer. |
+| 5 — Open saved results folder | Opens the folder containing reports. |
+| 6 — Quick check with each step shown | Runs the regular check and prints more detail while it works. |
+
+For choices 3 and 4, enter only the website name, such as `www.youtube.com`;
+you usually do not need to type `https://`.
+
+```text
+Choose a check
+      |
+      +-- Quick check ----------> regular websites and services
+      +-- Check all ------------> every website in the list
+      +-- One website ----------> only the site you enter
+      +-- Deep diagnosis -------> extra checks if a site needs investigation
+      +-- Open results ---------> view files from earlier runs
+```
+
+The quick check is the easiest place to start. Use a one-website check when
+someone reports a problem with one service. Use deep diagnosis when you need
+more detail about that service; it can take longer because it checks more
+evidence.
+
+Keep the black PowerShell window open until the run finishes. At the end it
+shows where it saved the report. If you need to stop a run, press **Ctrl+C**;
+the report may then be marked incomplete.
+
+## Where the reports are saved
+
+Reports are saved inside the project's `results` folder. The folders separate
+the two report types:
+
+- `results\json` contains the detailed machine-readable results. Use this file
+  when another person or tool needs all the measurements.
+- `results\sheets` contains the Excel reader report, when one has been created.
+  Use this when you want to show the results to someone in a spreadsheet.
+
+Each filename includes the date so you can tell runs apart. For example:
+
+- `Network_Monitor_Results_2026-12-13.json`
+- `Network_Monitor_Reader_Report_2026-12-13.xlsx`
+
+The program creates the JSON report when a check runs. The Excel file is a
+separate reader-friendly report and is not automatically rebuilt by every
+check. The JSON contains the full results; the spreadsheet is intended to be
+easier to browse and present.
+
+```text
+One completed check
+       |
+       +--> results\json\...date....json       Full detailed evidence
+       |
+       +--> results\sheets\...date....xlsx    Easier spreadsheet view
+```
+
+The JSON is the original detailed record. The Excel workbook is a presentation
+copy for people who prefer rows, columns, and sheets. Keep the date in the
+filename when sharing so everyone knows which run it describes.
+
+## Understand the result words
+
+- **Healthy** means the measured checks were within this program's normal
+  guide values.
+- **Warning** means one or more results were slower or less reliable than the
+  normal guide, but did not cross the Bad limit.
+- **Bad** means one or more results crossed a Bad limit or repeatedly failed.
+- **Incomplete** means the run stopped before it could finish all its checks.
+- **Invalid run** means the program could not trust the result because a local
+  probe check failed or could not be measured.
+
+The overall result uses the most serious measured rating. A single Warning or
+Bad item can make a website's overall rating Warning or Bad. Read the
+“Rating trigger(s)” under each website to see which measurement caused it.
+
+```text
+Each measurement gets a label
+   Healthy   Warning   Bad
+      \         |       /
+       +--------+------+
+                |
+     The most serious label becomes
+       the website's overall rating
+                |
+      Read “Rating trigger(s)” to see why
+```
+
+Some useful measurement names:
+
+- **Ping / response time:** how long it takes for a small check to travel to a
+  service and get a reply. Lower is generally quicker.
+- **Packet loss:** how many small checks did not receive a reply. The report
+  shows the total replies and packets sent.
+- **Jitter:** how much ping time changes from one ping to the next. Large
+  changes can make calls or live video feel uneven.
+- **DNS / URL lookup:** how long the computer takes to find the address for a
+  website.
+- **Connect and TLS:** time spent establishing the secure connection to a
+  website.
+- **Server wait:** time from completing the secure connection until the
+  website starts responding.
+- **Time to first byte and total time:** extra timing details shown for
+  context; they do not determine the website rating in the current profile.
+
+If many unrelated sites are affected at the same time, the issue may be with
+your local network or internet connection. If only one site is affected, the
+problem may be specific to that site or its route. These reports provide
+clues; they do not prove exactly where a fault is.
+
+```text
+Several unrelated sites show trouble? --> Check PC, router, or shared internet path
+One site shows trouble? ---------------> Check that service or its route
+Only ping shows trouble? --------------> The site may limit ping; check HTTPS too
+```
+
+This is a way to narrow the next question, not a guaranteed diagnosis. Compare
+the “Rating trigger(s)” and the other sites before deciding what to do.
+
+## Important limits
+
+The checks are brief screening checks, not a continuous service monitor and
+not a guarantee or formal internet-provider compliance test. A normal run
+sends 30 pings per target. That is enough to notice obvious trouble, but not
+enough to confirm extremely small packet-loss rates. A website may also block
+or limit ping while its regular website service still works.
+
+The thresholds are guides. The jitter guide is intended for this wired
+Ethernet probe. Connect and TLS ratio guides are rules made for this program
+and are not official internet standards. Results can vary with time, the
+website, Wi-Fi versus Ethernet, VPN use, and the route taken by your traffic.
+
+The sample website list is an example. You can edit `targets/starter.yaml` to
+change which sites are checked, but keep the same structure and use a region
+name that exists in `profiles/default.yaml`. If you are not comfortable
+editing YAML files, ask someone familiar with the project to make that change.
+
+## If something goes wrong
+
+- **“Python was not found”**: install Python 3.11 or newer, enable **Add
+  Python to PATH**, then reopen the project folder and try again.
+- **Package installation fails**: check that the PC is online, then run
+  `python -m pip install -r requirements.txt` again from PowerShell in the
+  project folder.
+- **The program says `probe_name` must be set**: open `settings.yaml`, replace
+  `REQUIRED` with a name for this PC, and save it.
+- **A website shows Bad but opens in your browser**: some websites block ping
+  or restrict automated requests. Check the rating trigger and other websites
+  before assuming your connection is broken.
+- **You cannot find the report**: use menu choice 5, or open the project's
+  `results` folder in File Explorer.
+
+To compare two JSON reports without running network checks, open PowerShell
+in the project folder and run:
 
 ```powershell
 $env:PYTHONPATH = "src"
-python -m network_health_monitor --settings settings.yaml check
-python -m network_health_monitor --settings settings.yaml check --host www.youtube.com
-python -m network_health_monitor --settings settings.yaml check_all
-python -m network_health_monitor --settings settings.yaml diagnose www.youtube.com
-python -m network_health_monitor compare results\OURS.json results\THEIRS.json
+python -m network_health_monitor compare "results\json\first-report.json" "results\json\second-report.json"
 ```
 
-`check` runs targets marked `quick: true`; `check --host HOST` performs only
-routine checks for one host. `check_all` checks every target. `diagnose HOST`
-is the deep customer-complaint workflow and checks references only when
-needed. Add `--verbose` to print individual measurements.
-
-### Easy Windows launch
-
-Double-click `Run Monitor.bat` and choose a quick check, full check, one-host
-check, deep diagnosis, a verbose quick check, or the results folder. In VS
-Code, **Ctrl+Shift+B** runs the quick check. Use **Terminal → Run Task…** to
-choose another operation or the verbose quick check.
-Reports are saved in the `results` folder.
-
-By default the terminal prints probe checks, one progress line per target,
-retests, route hops during deep diagnosis, a time summary, and the JSON path.
-Add `--verbose` for each DNS, HTTPS, and ping step.
-
-`diagnose HOST --outside FILE` accepts another probe's JSON file and compares
-the matched host without making network requests for the comparison itself.
-The standalone `compare OURS.json THEIRS.json` command is entirely read-only.
-Run files are written under `output_dir` with unique UTC-based names.
-
-The starter configuration is an example. Its `probe_name: REQUIRED`
-placeholder is intentionally rejected until replaced. Region thresholds are
-starting estimates from the approved brief; validate them against real probe
-measurements before relying on verdicts.
-
-## Development checks
-
-Run the offline test suite from the project directory:
-
-```powershell
-$env:PYTHONPATH = "src"
-python -m unittest discover -s tests -v
-```
-
-Tests use saved trace text, synthetic reference evidence, and mocked
-measurements; they do not contact probe targets.
+Replace the example filenames with the actual report names. This comparison
+prints a summary in PowerShell; it does not create a new Excel report.
