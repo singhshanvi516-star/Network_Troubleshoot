@@ -1,0 +1,14 @@
+Tracing route to destination.example [203.0.113.9]
+over a maximum of 9 hops:
+
+  1     1 ms     1 ms     1 ms  192.0.2.1
+  2     5 ms     5 ms     5 ms  192.0.2.2
+  3    12 ms    13 ms    12 ms  198.51.100.3
+  4    24 ms    25 ms    24 ms  198.51.100.4
+  5    38 ms    39 ms    38 ms  198.51.100.5
+  6    45 ms    46 ms    45 ms  198.51.100.6
+  7  1800 ms  1798 ms  1802 ms  198.51.100.7
+  8  1810 ms  1809 ms  1812 ms  198.51.100.8
+  9  1820 ms  1821 ms  1819 ms  203.0.113.9
+
+Trace complete.

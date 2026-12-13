@@ -1,0 +1,155 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Network Monitor: Quick check",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-m",
+        "network_health_monitor",
+        "--settings",
+        "settings.yaml",
+        "check"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PYTHONPATH": "${workspaceFolder}\\src"
+        }
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Network Monitor: Quick check with details",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-m",
+        "network_health_monitor",
+        "--settings",
+        "settings.yaml",
+        "check",
+        "--verbose"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PYTHONPATH": "${workspaceFolder}\\src"
+        }
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Network Monitor: Quick check one host",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-m",
+        "network_health_monitor",
+        "--settings",
+        "settings.yaml",
+        "check",
+        "--host",
+        "${input:targetHost}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PYTHONPATH": "${workspaceFolder}\\src"
+        }
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Network Monitor: Check all",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-m",
+        "network_health_monitor",
+        "--settings",
+        "settings.yaml",
+        "check-all",
+        "--verbose"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PYTHONPATH": "${workspaceFolder}\\src"
+        }
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Network Monitor: Diagnose a host",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-m",
+        "network_health_monitor",
+        "--settings",
+        "settings.yaml",
+        "diagnose",
+        "${input:targetHost}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PYTHONPATH": "${workspaceFolder}\\src"
+        }
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Network Monitor: Open results folder",
+      "type": "process",
+      "command": "explorer.exe",
+      "args": [
+        "${workspaceFolder}\\results"
+      ],
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "targetHost",
+      "type": "promptString",
+      "description": "Website hostname to diagnose",
+      "default": "www.cloudflare.com"
+    }
+  ]
+}

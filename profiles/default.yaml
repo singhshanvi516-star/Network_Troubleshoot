@@ -1,0 +1,27 @@
+rtt_ms:
+  inside_our_network: {healthy: 5, warning: 15}
+  india_near: {healthy: 60, warning: 90}
+  india_far: {healthy: 80, warning: 120}
+  south_east_asia: {healthy: 80, warning: 130}
+  middle_east: {healthy: 120, warning: 170}
+  europe: {healthy: 180, warning: 250}
+  us_east_coast: {healthy: 270, warning: 350}
+  us_west_coast_australia: {healthy: 300, warning: 400}
+
+loss_pct: {healthy: 0, warning: 10}
+jitter_ms: {healthy: 10, warning: 30}
+dns_ms: {healthy: 50, warning: 200}
+calibration: starter
+
+connect_ratio:
+  healthy: 2
+  warning: 3
+  min_connect_ms: 100
+
+tls_ratio:
+  healthy: 2
+  warning: 4
+  min_tls_ms: 150
+
+ttfb_ms: {healthy: 3000, warning: 6000}
+total_ms: {healthy: 3000, warning: 6000} # informational/diagnostic guide only

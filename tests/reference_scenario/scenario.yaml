@@ -1,0 +1,68 @@
+scenario_id: sustained_route_delay
+synthetic: true
+description: >-
+  Valid probe, healthy references, and one slow destination. Both route traces
+  agree on the first sustained above-warning hop. Ownership is not configured.
+
+run:
+  kind: diagnose
+  valid: true
+  complete: true
+  probe_region: india_near
+  probe_floor_ms: 0
+
+reference_targets:
+  - host: dns.google
+    region: india_near
+    rating: Healthy
+  - host: www.cloudflare.com
+    region: india_near
+    rating: Healthy
+
+target:
+  host: www.youtube.com
+  category: Video and music
+  region: india_near
+  region_source: configured
+  reference: false
+  rating: Bad
+  rating_reason:
+    - metric: connect_ratio
+      value: 75.56
+      threshold: 3
+    - metric: ttfb_ms
+      value: 8000
+      threshold: 6000
+  metrics:
+    dns_ms: 25
+    ping_avg_ms: 45
+    loss_pct: 0
+    jitter_ms: 3
+    connect_ms: 3400
+    tls_ms: 100
+    ttfb_ms: 8000
+    total_ms: 8000
+  diagnosis:
+    destination_ip: 203.0.113.9
+    warning_limit_ms: 90
+    probe_floor_ms: 0
+    trace_files:
+      - trace_1.txt
+      - trace_2.txt
+    expected_traces_agree: true
+    expected_first_delay_hop:
+      hop_no: 7
+      ip: 198.51.100.7
+      rtt_ms: 1800
+      limit_w_ms: 90
+      reply_count: 3
+      single_reply: false
+    ownership_configured: false
+    expected_hop_class: ownership_not_configured
+
+expected:
+  verdict_id: V7
+  verdict_text: Delay found on the route
+  likely_boundary: true
+  first_delay_hop_no: 7
+  hop_class: ownership_not_configured

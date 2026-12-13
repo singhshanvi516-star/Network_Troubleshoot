@@ -1,0 +1,53 @@
+operator_name: "Unspecified operator"
+probe_name: "WIN-8EDFHEA2VHO"
+probe_region: india_near
+default_region: us_east_coast
+
+probe_floor_ms: 0
+gateway: auto
+
+resolvers:
+  ours: auto
+  public:
+    - 1.1.1.1
+    - 8.8.8.8
+
+selfcheck_domain: www.google.com
+selfcheck:
+  gateway_avg_ms: 10
+  gateway_max_loss_pct: 0
+  cpu_pct: 80
+  use_gateway_ping: false
+
+network_classification:
+  own_network_prefixes: []
+  upstream_internal_prefixes: []
+  border_router: null
+
+sampling:
+  samples_per_target: 3
+  sample_gap_s: 1
+  early_stop_failures: 2
+  ping_count: 10
+  loss_probe_count: 30
+  ping_timeout_s: 1
+  curl_timeout_s: 15
+  curl_connect_timeout_s: 10
+  retest_samples: 3
+  retest_delay_s: 30
+  per_address_samples: 1
+  per_address_pings: 10
+  max_addresses_per_target: 6
+  check_other_family: false
+  max_escalated_targets: 3
+  trace_max_hops: 30
+  trace_wait_ms: 1000
+  trace_timeout_s: 120
+  trace_stop_after_silent_hops: 12
+  run_time_budget_s: 900
+
+target_files:
+  - targets/starter.yaml
+
+profile: profiles/default.yaml
+output_dir: results

@@ -1,0 +1,112 @@
+targets:
+  # Starter examples use India-near as an assumption. Confirm target regions
+  # and service reachability for the actual probe before operational use.
+  # IP-literal references are ping-only and independent of DNS and HTTPS.
+  - host: 8.8.8.8
+    category: Core internet health
+    region: india_near
+    ping: true
+    https: false
+    reference: true
+    quick: true
+    notes: "Ping-only reference; independent of resolver and hostname address selection."
+
+  - host: 1.1.1.1
+    category: Core internet health
+    region: india_near
+    ping: true
+    https: false
+    reference: true
+    quick: true
+    notes: "Ping-only reference; independent of resolver and hostname address selection."
+
+  - host: dynamodb.ap-south-1.amazonaws.com
+    category: Cloud and CDN
+    region: india_near
+    url: https://dynamodb.ap-south-1.amazonaws.com/
+    ping: true
+    https: true
+    reference: true
+    quick: true
+    notes: "AWS Mumbai regional endpoint; unauthenticated responses may be restricted."
+
+  - host: www.youtube.com
+    category: Video and music
+    region: india_near
+    url: https://www.youtube.com/
+    ping: true
+    https: true
+    reference: false
+    quick: true
+
+  - host: www.netflix.com
+    category: Video and music
+    region: india_near
+    url: https://www.netflix.com/
+    ping: true
+    https: true
+    reference: false
+    quick: true
+
+  - host: open.spotify.com
+    category: Video and music
+    region: india_near
+    url: https://open.spotify.com/
+    ping: true
+    https: true
+    reference: false
+    quick: true
+
+  - host: store.steampowered.com
+    category: Games
+    region: india_near
+    url: https://store.steampowered.com/
+    ping: true
+    https: true
+    reference: false
+    quick: true
+
+  - host: outlook.office365.com
+    category: Business apps
+    region: india_near
+    url: https://outlook.office365.com/
+    ping: true
+    https: true
+    reference: false
+    quick: true
+
+  - host: zoom.us
+    category: Business apps
+    region: india_near
+    url: https://zoom.us/
+    ping: true
+    https: true
+    reference: false
+    quick: true
+
+  - host: www.hdfcbank.com
+    category: Banking
+    region: india_near
+    url: https://www.hdfcbank.com/
+    ping: true
+    https: true
+    reference: false
+    quick: true
+
+  - host: web.whatsapp.com
+    category: Messaging
+    region: india_near
+    url: https://web.whatsapp.com/
+    ping: true
+    https: true
+    reference: false
+    quick: true
+
+  - host: www.flipkart.com
+    category: Shopping
+    region: india_near
+    url: https://www.flipkart.com/
+    ping: true
+    https: true
+    reference: false
+    quick: true

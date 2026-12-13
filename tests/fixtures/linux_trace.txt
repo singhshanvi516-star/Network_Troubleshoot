@@ -1,0 +1,6 @@
+traceroute to destination.example (203.0.113.9), 5 hops max
+ 1  gateway.example (192.0.2.1)  1.1 ms  1.4 ms  1.2 ms
+ 2  * * *
+ 3  transit.example (198.51.100.3)  131.0 ms  130.0 ms  132.0 ms
+ 4  transit2.example (198.51.100.4)  143.0 ms  144.0 ms  142.0 ms
+ 5  destination.example (203.0.113.9)  149.0 ms  148.0 ms  151.0 ms
